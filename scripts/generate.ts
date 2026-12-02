@@ -134,11 +134,13 @@ export function getSuccessResponse(
   return rangeSuccess || Object.values(responses)[0]
 }
 
-// ESI serves a different schema per compatibility date. Request the newest
-// version and stamp the date ESI resolved it to, so the generated client asks
-// for exactly the API version its types were generated from.
+// ESI rejects dates in the future in UTC-11. Request today's date in that
+// offset, then stamp the resolved date so the generated client asks for
+// exactly the API version its types were generated from.
 export async function loadSchema(
-  requestedDate = new Date().toISOString().slice(0, 10)
+  requestedDate = new Date(Date.now() - 11 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10)
 ): Promise<LoadedSchema> {
   console.log(
     `Fetching OpenAPI schema from ${SCHEMA_URL} for compatibility date ${requestedDate}...`
