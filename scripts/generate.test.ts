@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   assertUniqueOperationNames,
   generateClient,
@@ -15,9 +15,28 @@ const originalFetch = globalThis.fetch
 
 afterEach(() => {
   globalThis.fetch = originalFetch
+  vi.useRealTimers()
 })
 
 describe('loadSchema', () => {
+  it.each([
+    ['2026-12-01T10:59:59.999Z', '2026-11-30'],
+    ['2026-12-01T11:00:00.000Z', '2026-12-01'],
+  ])('uses the UTC-11 date at %s', async (now, expectedDate) => {
+    vi.setSystemTime(new Date(now))
+    let requestedDate: string | null = null
+    globalThis.fetch = async (_input, init) => {
+      requestedDate = new Headers(init?.headers).get('x-compatibility-date')
+      return new Response('{"paths":{}}', {
+        headers: { 'x-compatibility-date': '2026-11-19' },
+      })
+    }
+
+    await loadSchema()
+
+    expect(requestedDate).toBe(expectedDate)
+  })
+
   it('requests a compatibility date and returns the date ESI resolved', async () => {
     let requestedDate: string | null = null
     globalThis.fetch = async (_input, init) => {
