@@ -126,7 +126,7 @@ At minimum, update the relevant sections when any of these change:
 ```text
 pnpm generate
   scripts/generate.ts
-    loadSchema()       fetch OpenAPI JSON from ESI for today's date and read
+    loadSchema()       fetch OpenAPI JSON for today's date in UTC-11 and read
                        the resolved X-Compatibility-Date response header
     assertUniqueOperationNames()  fail on transformed method-name collisions
     generateTypes()    produce src/types.ts
@@ -164,8 +164,10 @@ of the task.
 
 ESI serves a different schema per compatibility date, and routes can be
 removed in a new version. `loadSchema()` requests the schema with
-`X-Compatibility-Date` set to the current UTC date and stamps the date from
-ESI's `x-compatibility-date` response header (the newest published version) as
+`X-Compatibility-Date` set to the current date in ESI's fixed UTC-11 offset.
+ESI rejects future dates, so before 11:00 UTC it still expects the previous
+UTC calendar date. The generator stamps the date from ESI's
+`x-compatibility-date` response header (the newest published version) as
 `COMPATIBILITY_DATE`. Generated types and request dates therefore always
 describe the same API version, and `COMPATIBILITY_DATE` only changes when ESI
 publishes a new version. Never fetch the schema without the header: ESI then
@@ -335,16 +337,15 @@ in-memory only and does not survive reloads, cold starts, or separate processes.
 
 ### Current Suite
 
-The suite contains 64 tests:
+The suite contains 66 tests:
 
 - 17 depend on live `esi.evetech.net` behavior.
-- 47 are deterministic generator, README, enum-summary, cache, request,
+- 49 are deterministic generator, README, enum-summary, cache, request,
   response, type, constructor, empty-body, and packed-package tests.
-  `pnpm test:unit` runs 45 of
-  these; the constructor and empty-body checks remain in `client.test.ts`.
-  Generator tests cover compatibility-date schema loading and stamping,
-  `oneOf`/nullable unions, `$ref` body flattening, property-less objects, and
-  operation-name collisions.
+  `pnpm test:unit` runs 47 of these; the constructor and empty-body checks
+  remain in `client.test.ts`. Generator tests cover the UTC-11 cutoff,
+  compatibility-date schema loading and stamping, `oneOf`/nullable unions,
+  `$ref` body flattening, property-less objects, and operation-name collisions.
 - 17 of 208 generated methods are invoked directly (about 8% method sampling,
   not statement/branch coverage).
 
@@ -377,10 +378,10 @@ Remaining high-value additions:
 ```bash
 pnpm generate          # Fetch schema, regenerate source/README, lint-fix, format
 pnpm build             # Type-check scripts, rebuild dist, type-check tests
-pnpm test:unit          # Run 45 fast deterministic regression tests
+pnpm test:unit          # Run 47 fast deterministic regression tests
 pnpm test:coverage      # Run deterministic tests with V8 coverage thresholds
 pnpm test:live          # Run the 19-test client suite (network required)
-pnpm test              # Run all 64 tests (live network required)
+pnpm test              # Run all 66 tests (live network required)
 pnpm compile           # generate + build + test
 pnpm lint              # oxlint src, scripts, and vitest.config.ts
 pnpm lint:fix          # apply oxlint fixes
@@ -479,48 +480,45 @@ from `CHANGELOG.json`.
 
 ## Useful Code Locations
 
-Line references below match the 1,131-line `scripts/generate.ts` checked in on
-2026-11-21:
-
 ### Generator Entry and Output
 
 - Schema URL/constants: `scripts/generate.ts:8-11`
 - Compatibility-date schema loading: `scripts/generate.ts:140`
-- Type generation: `scripts/generate.ts:167`
-- Client generation/runtime template: `scripts/generate.ts:619`
-- `COMPATIBILITY_DATE` stamp in template: `scripts/generate.ts:640`
-- Method generation: `scripts/generate.ts:813`
-- Main/write orchestration/direct-execution guard: `scripts/generate.ts:1103`
+- Type generation: `scripts/generate.ts:169`
+- Client generation/runtime template: `scripts/generate.ts:621`
+- `COMPATIBILITY_DATE` stamp in template: `scripts/generate.ts:642`
+- Method generation: `scripts/generate.ts:815`
+- Main/write orchestration/direct-execution guard: `scripts/generate.ts:1105`
 
 ### Schema and Type Handling
 
 - Reference-name extraction: `scripts/generate.ts:113`
 - Success-response selection: `scripts/generate.ts:119`
-- Response type generation: `scripts/generate.ts:268`
-- Type definition builder: `scripts/generate.ts:311`
-- Component generation: `scripts/generate.ts:339`
-- Recursive reference collection: `scripts/generate.ts:363`
-- OpenAPI-to-TypeScript mapping: `scripts/generate.ts:429`
-- Conflict assertion: `scripts/generate.ts:478`
-- Request body `$ref` resolution: `scripts/generate.ts:492`
-- Parameter type generation/flattening: `scripts/generate.ts:508`
-- Response header type generation: `scripts/generate.ts:588`
+- Response type generation: `scripts/generate.ts:270`
+- Type definition builder: `scripts/generate.ts:313`
+- Component generation: `scripts/generate.ts:341`
+- Recursive reference collection: `scripts/generate.ts:365`
+- OpenAPI-to-TypeScript mapping: `scripts/generate.ts:431`
+- Conflict assertion: `scripts/generate.ts:480`
+- Request body `$ref` resolution: `scripts/generate.ts:494`
+- Parameter type generation/flattening: `scripts/generate.ts:510`
+- Response header type generation: `scripts/generate.ts:590`
 
 ### Client Method Helpers
 
-- JSDoc/API Explorer link: `scripts/generate.ts:604`
+- JSDoc/API Explorer link: `scripts/generate.ts:606`
 - Query serialization in generated runtime template:
-  `scripts/generate.ts:674-681`
-- Cache-aware request runtime template: `scripts/generate.ts:671-787`
-- Path parameter extraction: `scripts/generate.ts:912`
-- Parameter `$ref` resolution: `scripts/generate.ts:917`
-- Query parameter extraction: `scripts/generate.ts:932`
-- Response header extraction: `scripts/generate.ts:947`
-- Response type lookup: `scripts/generate.ts:974`
-- Operation ID transformation: `scripts/generate.ts:984`
-- Operation name overrides: `scripts/generate.ts:1055`
-- Operation ID fallback: `scripts/generate.ts:1071`
-- Operation-name collision check: `scripts/generate.ts:1082`
+  `scripts/generate.ts:676-683`
+- Cache-aware request runtime template: `scripts/generate.ts:673-789`
+- Path parameter extraction: `scripts/generate.ts:914`
+- Parameter `$ref` resolution: `scripts/generate.ts:919`
+- Query parameter extraction: `scripts/generate.ts:934`
+- Response header extraction: `scripts/generate.ts:949`
+- Response type lookup: `scripts/generate.ts:976`
+- Operation ID transformation: `scripts/generate.ts:986`
+- Operation name overrides: `scripts/generate.ts:1057`
+- Operation ID fallback: `scripts/generate.ts:1073`
+- Operation-name collision check: `scripts/generate.ts:1084`
 
 ### Other Sources
 
@@ -531,7 +529,7 @@ Line references below match the 1,131-line `scripts/generate.ts` checked in on
 - Live tests: `src/test/client.test.ts:13`
 - Deterministic cache tests: `src/test/cache.unit.test.ts:3`
 - Deterministic client/package tests: `src/test/client.unit.test.ts:36`
-- Generator tests: `scripts/generate.test.ts:10`
+- Generator tests: `scripts/generate.test.ts:21`
 - README tests: `scripts/generate-readme.test.ts:4`
 - Enum union extraction/diff: `scripts/summarize-enum-changes.ts:23`
 - Enum summary tests: `scripts/summarize-enum-changes.test.ts:50`
