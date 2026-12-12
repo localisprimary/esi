@@ -793,9 +793,11 @@ export interface GetCharacterCorporationhistoryResponseHeaders {
   'last-modified'?: string
 }
 
+export type SkinrID = string
+
 export interface CharactersCosmeticsSkinrItem {
   activated: boolean
-  skinr_id: string
+  skinr_id: SkinrID
   unactivated: number
 }
 
@@ -1925,7 +1927,7 @@ export interface CharactersParagonHubSkinrItem {
   price: { isk?: number } | { plex?: number }
   quantity: number
   seller_id: CharacterID
-  skinr_id: string
+  skinr_id: SkinrID
   state: 'listed' | 'sold_out' | 'expired' | 'removed'
   target:
     | { character_id?: CharacterID }
@@ -5995,7 +5997,7 @@ export interface CosmeticsSkinrTier {
 
 export interface GetCosmeticsSkinrResponse {
   creator_id: CharacterID
-  id: string
+  id: SkinrID
   layout: CosmeticsSkinrLayout
   line?: string
   name: string
@@ -6990,7 +6992,7 @@ export interface ParagonHubSkinrInternalItem {
   price: { isk?: number } | { plex?: number }
   quantity: number
   seller_id: CharacterID
-  skinr_id: string
+  skinr_id: SkinrID
   state: 'listed' | 'sold_out' | 'expired' | 'removed'
 }
 
